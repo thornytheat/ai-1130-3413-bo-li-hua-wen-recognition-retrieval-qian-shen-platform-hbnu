@@ -14,13 +14,14 @@ from pydantic import (
 from typing_extensions import TypedDict
 
 
-POLICY = "逐页生成成对裁决及候选误配说明，平局保留但不计胜或负。"
+POLICY = "逐页生成成对裁决及候选误配说明，平局保留但不计胜或负；胜负按基准版本分别成账。"
 STAGE = "pair_verdict"
 
 
 class ComparedValueItem(TypedDict):
     baseline: StrictStr
     baseline_credit: StrictInt
+    baseline_version: StrictStr
     candidate: StrictStr
     candidate_credit: StrictInt
     comparison: StrictStr
@@ -46,6 +47,8 @@ class PairVerdict(BaseModel):
             raise ValueError("一组成对打分只支持一页盲审")
         if not (all(r["era"].strip() for r in self.compared)):
             raise ValueError("成对结果须有制造年代分区")
+        if not (all(r["baseline_version"].strip() for r in self.compared)):
+            raise ValueError("成对打分须标明基准版本")
         return self
 
 

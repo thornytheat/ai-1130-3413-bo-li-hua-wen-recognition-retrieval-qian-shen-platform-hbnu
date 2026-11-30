@@ -15,11 +15,12 @@ from pydantic import (
 from typing_extensions import TypedDict
 
 
-POLICY = "核验年代签审、盲测证据和净胜场门槛，按原因签发或退回候选版本。"
+POLICY = "核验年代签审、盲测证据和各基准版本净胜场门槛，按原因签发或退回候选版本。"
 STAGE = "inspection_form"
 
 
 class ErasValueItem(TypedDict):
+    baseline_version: StrictStr
     era: StrictStr
     losses: StrictInt
     misfits: list[JsonValue]
@@ -32,7 +33,8 @@ class MissingLabelsValueItem(TypedDict):
     unknown: list[JsonValue]
 
 
-class TallyValue(TypedDict):
+class TallyValueItem(TypedDict):
+    baseline_version: StrictStr
     loss: StrictInt
     tie: StrictInt
     win: StrictInt
@@ -44,7 +46,8 @@ class InspectionForm(BaseModel):
     eras: list[ErasValueItem]
     missing_labels: list[MissingLabelsValueItem]
     unblinded: list[JsonValue]
-    tally: TallyValue
+    reruns: list[JsonValue]
+    tally: list[TallyValueItem]
     min_win_advantage: StrictInt
     batch: StrictStr
 
@@ -54,10 +57,25 @@ class InspectionForm(BaseModel):
             raise ValueError("签审批次和净胜场要求不合法")
         if not (all(0 <= e["losses"] <= e["reviewed"] for e in self.eras)):
             raise ValueError("年代错配页数不能超出已核验页")
-        if not (len({r["era"] for r in self.eras}) == len(self.eras)):
-            raise ValueError("年代签审切片不能重复")
         if not (
-            set(self.tally) == {"win", "loss", "tie"} and min(self.tally.values()) >= 0
+            all(e["era"].strip() and e["baseline_version"].strip() for e in self.eras)
+        ):
+            raise ValueError("年代签审切片须标明年代与基准版本")
+        if not (
+            len({(r["era"], r["baseline_version"]) for r in self.eras})
+            == len(self.eras)
+        ):
+            raise ValueError("年代签审切片不能重复")
+        if not (all(v["baseline_version"].strip() for v in self.tally)):
+            raise ValueError("签审表须标明每份胜负的基准版本")
+        if not (
+            len({v["baseline_version"] for v in self.tally}) == len(self.tally)
+        ):
+            raise ValueError("同一基准版本的胜负只成账一次")
+        if not (
+            all(
+                min(v["win"], v["loss"], v["tie"]) >= 0 for v in self.tally
+            )
         ):
             raise ValueError("签审表须提交完整非负的成对计数")
         return self

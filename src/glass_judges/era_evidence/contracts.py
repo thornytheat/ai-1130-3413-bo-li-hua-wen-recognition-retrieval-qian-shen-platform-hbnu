@@ -15,13 +15,14 @@ from pydantic import (
 from typing_extensions import TypedDict
 
 
-POLICY = "以年代分区核对证据数和退化页数，独立保留全部候选误配页。"
+POLICY = "以年代与基准版本分区核对证据数和退化页数，独立保留全部候选误配页。"
 STAGE = "era_evidence"
 
 
 class VerdictsValueItem(TypedDict):
     baseline: StrictStr
     baseline_credit: StrictInt
+    baseline_version: StrictStr
     candidate: StrictStr
     candidate_credit: StrictInt
     comparison: StrictStr
@@ -54,6 +55,8 @@ class EraEvidence(BaseModel):
             )
         ):
             raise ValueError("误配结论须和金标准纹样一致")
+        if not (all(r["baseline_version"].strip() for r in self.verdicts)):
+            raise ValueError("成对结果须标明基准版本")
         return self
 
 

@@ -11,16 +11,36 @@ DOCUMENT = {
     "eras": [
         {
             "era": "1930",
+            "baseline_version": "v1",
             "reviewed": 2,
             "losses": 0,
             "status": "clear",
             "misfits": ["P3"],
         },
-        {"era": "1960", "reviewed": 1, "losses": 0, "status": "clear", "misfits": []},
+        {
+            "era": "1930",
+            "baseline_version": "v2",
+            "reviewed": 1,
+            "losses": 0,
+            "status": "clear",
+            "misfits": [],
+        },
+        {
+            "era": "1960",
+            "baseline_version": "v2",
+            "reviewed": 2,
+            "losses": 0,
+            "status": "clear",
+            "misfits": [],
+        },
     ],
     "missing_labels": [],
     "unblinded": [],
-    "tally": {"win": 2, "loss": 0, "tie": 1},
+    "reruns": [],
+    "tally": [
+        {"baseline_version": "v1", "win": 2, "loss": 0, "tie": 0},
+        {"baseline_version": "v2", "win": 2, "loss": 0, "tie": 1},
+    ],
     "min_win_advantage": 1,
     "batch": "GL-112",
 }
@@ -35,7 +55,7 @@ def test_inspection_form_reconciles_reference_document(inputs):
     data = execute(inputs)
     assert value_at(data, "decision") == "sign-inspection"
     assert value_at(data, "handoff.form_id") == "GL-112"
-    assert value_at(data, "handoff.win_advantage") == 2
+    assert value_at(data, "handoff.win_advantage") == {"v1": 2, "v2": 2}
     recorded = inspect(inputs)
     assert recorded["data"] == data
     assert recorded["observations"]
@@ -50,6 +70,40 @@ def test_equal_to_minimum_does_not_exceed_review_requirement(inputs):
     reviewed = inspect(inputs)
     assert reviewed["data"] == data
     assert reviewed["outputs"] == sorted(data)
+
+
+def test_one_baseline_cannot_cover_the_others_shortfall(inputs):
+    # v2 全是平局净胜为零；两本账合并够门槛也不许混成一份净胜
+    inputs["tally"][1] = {"baseline_version": "v2", "win": 0, "loss": 0, "tie": 3}
+    data = execute(inputs)
+    assert value_at(data, "decision") == "return-inspection"
+    assert value_at(data, "reason") == "advantage-not-established"
+    assert value_at(data, "handoff.win_advantage") == {"v1": 2, "v2": 0}
+    reviewed = inspect(inputs)
+    assert reviewed["data"] == data
+    assert reviewed["outputs"] == sorted(data)
+
+
+def test_unscored_pages_stay_out_of_every_versions_net(inputs):
+    inputs["unblinded"] = [{"comparison": "P8", "reason": "label-visible"}]
+    inputs["missing_labels"] = [{"comparison": "P9", "unknown": ["SG-Z"]}]
+    data = execute(inputs)
+    assert value_at(data, "decision") == "return-inspection"
+    assert value_at(data, "reason") == "evidence-incomplete"
+    assert value_at(data, "handoff.win_advantage") == {"v1": 2, "v2": 2}
+    reviewed = inspect(inputs)
+    assert reviewed["data"] == data
+    assert reviewed["outputs"] == sorted(data)
+
+
+def test_late_supplementary_records_are_listed_without_blocking(inputs):
+    inputs["reruns"] = [{"comparison": "P3", "reason": "rerun"}]
+    data = execute(inputs)
+    assert value_at(data, "decision") == "sign-inspection"
+    assert value_at(data, "handoff.reruns") == [{"comparison": "P3", "reason": "rerun"}]
+    reviewed = inspect(inputs)
+    assert reviewed["data"] == data
+    assert reviewed["observations"]["set_aside_reruns"] == ["P3"]
 
 
 def test_no_era_blocks_even_when_global_review_claims_wins(inputs):

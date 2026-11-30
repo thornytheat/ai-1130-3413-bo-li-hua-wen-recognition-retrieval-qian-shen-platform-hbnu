@@ -20,6 +20,7 @@ def calculate(request: PatternLabels) -> dict:
             {
                 "comparison": comparison["comparison"],
                 "era": comparison["era"],
+                "baseline_version": comparison["baseline_version"],
                 "candidate_credit": credit(a),
                 "baseline_credit": credit(b),
                 "candidate": a,

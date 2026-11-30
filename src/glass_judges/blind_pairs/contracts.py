@@ -14,12 +14,13 @@ from pydantic import (
 from typing_extensions import TypedDict
 
 
-POLICY = "仅将证据完整、来源遮蔽的双自测记录纳入盲审。"
+POLICY = "仅将证据完整、来源遮蔽的双自测记录纳入盲审；同一盲审页的补测重记只保留首份，不重复计分。"
 STAGE = "blind_pairs"
 
 
 class BlindValueItem(TypedDict):
     baseline: StrictStr
+    baseline_version: StrictStr
     blind: StrictBool
     candidate: StrictStr
     comparison: StrictStr
@@ -34,8 +35,6 @@ class BlindPairs(BaseModel):
 
     @model_validator(mode="after")
     def check_document(self) -> Self:
-        if not (len({x["comparison"] for x in self.blind}) == len(self.blind)):
-            raise ValueError("划样盲审编号须唯一")
         if not (all(row["comparison"].strip() for row in self.blind)):
             raise ValueError("每张盲审页必须有追踪编号")
         if not (all(len(r["comparison"]) <= 80 for r in self.blind)):

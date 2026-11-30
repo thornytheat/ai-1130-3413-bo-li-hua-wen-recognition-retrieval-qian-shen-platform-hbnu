@@ -1,4 +1,4 @@
-const labels = {"joined": "通过", "missing-tile": "缺图块", "not-adjacent": "不相邻", "edge-mismatch": "边线不符", "ready": "窗口合格", "too-short": "共同时间不足", "no-senior-paddler": "缺高等级划手", "paddler-already-paired": "划手已占艇位", "no-boat": "暂无艇位", "guide-limit": "超出带教容量", "advantage-not-established": "净胜未超要求", "evidence-incomplete": "证据不足", "fits": "可携运", "oversize": "超限", "missing-evidence": "缺有效规则", "conflict": "证据冲突", "dimensions-needed": "待补尺寸"};
+const labels = {"joined": "通过", "missing-tile": "缺图块", "not-adjacent": "不相邻", "edge-mismatch": "边线不符", "ready": "窗口合格", "too-short": "共同时间不足", "no-senior-paddler": "缺高等级划手", "paddler-already-paired": "划手已占艇位", "no-boat": "暂无艇位", "guide-limit": "超出带教容量", "advantage-not-established": "净胜未超要求", "evidence-incomplete": "证据不足", "fits": "可携运", "oversize": "超限", "missing-evidence": "缺有效规则", "conflict": "证据冲突", "dimensions-needed": "待补尺寸", "label-visible": "来源未遮蔽 · 不计入净胜", "missing-pattern": "缺纹样证据 · 不计入净胜", "rerun": "补测重记 · 不重复计分"};
 const stages = ["pair_verdict"];
 const element = (id) => document.getElementById(id);
 const context = (text) => { element('context').textContent = text; };
@@ -28,10 +28,13 @@ function paint(report) {
   element('evidence').replaceChildren();
   element('decision').textContent = result.decision === 'sign-inspection' ? '签发交接单' : '退回复评';
   element('decision').dataset.code = result.decision;
-  metric(h.form_id, h.win_advantage, h.era_evidence.length);
+  const nets = Object.entries(h.win_advantage).map(([version, net]) => `${version} 净胜 ${net}`).join(' · ');
+  metric(h.form_id, nets || '—', new Set(h.era_evidence.map((era) => era.era)).size);
   context(`批号 ${h.form_id}`);
-  for (const era of h.era_evidence) line('inspection', `${era.era} 年代 · 查验 ${era.reviewed} 页 · 退化 ${era.losses} 页`);
+  for (const era of h.era_evidence) line('inspection', `${era.era} 年代 · 基准 ${era.baseline_version} · 查验 ${era.reviewed} 页 · 退化 ${era.losses} 页`);
   for (const row of at('pair_verdict').verdicts.filter((row) => row.misidentified)) line('evidence', `${row.comparison} · 金标 ${row.reference} · 候选 ${row.candidate}`);
+  for (const row of h.unblinded) line('evidence', `${row.comparison} · ${labels[row.reason] ?? row.reason}`);
+  for (const row of h.reruns) line('evidence', `${row.comparison} · ${labels[row.reason] ?? row.reason}`);
   for (const flag of result.flags) line('evidence', labels[flag] ?? flag);
   if (!element('evidence').children.length) line('evidence', '本单据无可列出的记录');
 }

@@ -11,6 +11,7 @@ DOCUMENT = {
     "eligible_pairs": [
         {
             "baseline": "SG-B",
+            "baseline_version": "v1",
             "blind": True,
             "candidate": "SG-A",
             "comparison": "P1",
@@ -19,6 +20,7 @@ DOCUMENT = {
         },
         {
             "baseline": "SG-B",
+            "baseline_version": "v1",
             "blind": True,
             "candidate": "SG-X",
             "comparison": "P3",
@@ -27,6 +29,7 @@ DOCUMENT = {
         },
         {
             "baseline": "SG-C",
+            "baseline_version": "v2",
             "blind": True,
             "candidate": "SG-C",
             "comparison": "P2",
@@ -56,6 +59,15 @@ def test_pattern_labels_reconciles_reference_document(inputs):
     recorded = inspect(inputs)
     assert recorded["data"] == data
     assert recorded["observations"]
+
+
+def test_baseline_version_travels_with_each_compared_page(inputs):
+    data = execute(inputs)
+    assert value_at(data, "compared.0.baseline_version") == "v1"
+    assert value_at(data, "compared.2.baseline_version") == "v2"
+    reviewed = inspect(inputs)
+    assert reviewed["data"] == data
+    assert reviewed["outputs"] == sorted(data)
 
 
 def test_unknown_pattern_is_not_a_confirmed_mismatch(inputs):

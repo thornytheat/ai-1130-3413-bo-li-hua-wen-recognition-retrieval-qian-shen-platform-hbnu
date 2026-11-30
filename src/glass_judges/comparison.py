@@ -32,6 +32,7 @@ def business_action(before, after):
             requested.append(
                 {
                     "era": era["era"],
+                    "baseline_version": era["baseline_version"],
                     "losses": era["losses"],
                     "reviewed": era["reviewed"],
                 }
@@ -42,5 +43,6 @@ def business_action(before, after):
         "recheck_eras": requested,
         "restore_blind_sources": form["unblinded"],
         "fill_missing_patterns": form["label_gaps"],
+        "set_aside_reruns": form["reruns"],
         "net_advantage": form["win_advantage"],
     }

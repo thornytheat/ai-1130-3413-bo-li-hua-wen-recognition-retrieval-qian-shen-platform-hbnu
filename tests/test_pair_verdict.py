@@ -12,6 +12,7 @@ DOCUMENT = {
         {
             "comparison": "P1",
             "era": "1930",
+            "baseline_version": "v1",
             "candidate_credit": 2,
             "baseline_credit": 0,
             "candidate": "SG-A",
@@ -21,6 +22,7 @@ DOCUMENT = {
         {
             "comparison": "P3",
             "era": "1930",
+            "baseline_version": "v1",
             "candidate_credit": 1,
             "baseline_credit": 0,
             "candidate": "SG-X",
@@ -30,6 +32,7 @@ DOCUMENT = {
         {
             "comparison": "P2",
             "era": "1960",
+            "baseline_version": "v2",
             "candidate_credit": 2,
             "baseline_credit": 2,
             "candidate": "SG-C",
@@ -47,12 +50,26 @@ def inputs():
 
 def test_pair_verdict_reconciles_reference_document(inputs):
     data = execute(inputs)
-    assert value_at(data, "tally.win") == 2
-    assert value_at(data, "tally.tie") == 1
+    assert value_at(data, "tally.0.baseline_version") == "v1"
+    assert value_at(data, "tally.0.win") == 2
+    assert value_at(data, "tally.1.baseline_version") == "v2"
+    assert value_at(data, "tally.1.tie") == 1
     assert value_at(data, "verdicts.1.misidentified") == True
     recorded = inspect(inputs)
     assert recorded["data"] == data
     assert recorded["observations"]
+
+
+def test_tallies_never_merge_the_two_baselines(inputs):
+    data = execute(inputs)
+    tally = value_at(data, "tally")
+    assert [row["baseline_version"] for row in tally] == ["v1", "v2"]
+    assert all(
+        set(row) == {"baseline_version", "win", "loss", "tie"} for row in tally
+    )
+    assert value_at(data, "tally.0.win") + value_at(data, "tally.1.win") == 2
+    reviewed = inspect(inputs)
+    assert reviewed["observations"]["advantages_by_version"] == {"v1": 2, "v2": 0}
 
 
 def test_tie_does_not_read_as_two_wins(inputs):
@@ -61,6 +78,7 @@ def test_tie_does_not_read_as_two_wins(inputs):
             {
                 "comparison": "P0",
                 "era": "1930",
+                "baseline_version": "v1",
                 "candidate_credit": 1,
                 "baseline_credit": 1,
                 "candidate": "G",
@@ -71,8 +89,8 @@ def test_tie_does_not_read_as_two_wins(inputs):
     }
     inputs.update(change)
     data = execute(inputs)
-    assert value_at(data, "tally.tie") == 1
-    assert value_at(data, "tally.win") == 0
+    assert value_at(data, "tally.0.tie") == 1
+    assert value_at(data, "tally.0.win") == 0
     reviewed = inspect(inputs)
     assert reviewed["data"] == data
     assert reviewed["outputs"] == sorted(data)
@@ -84,6 +102,7 @@ def test_explicit_loss_has_negative_margin(inputs):
             {
                 "comparison": "P0",
                 "era": "1930",
+                "baseline_version": "v1",
                 "candidate_credit": 0,
                 "baseline_credit": 2,
                 "candidate": "G",
@@ -95,7 +114,7 @@ def test_explicit_loss_has_negative_margin(inputs):
     inputs.update(change)
     data = execute(inputs)
     assert value_at(data, "verdicts.0.delta") == -2
-    assert value_at(data, "tally.loss") == 1
+    assert value_at(data, "tally.0.loss") == 1
     reviewed = inspect(inputs)
     assert reviewed["data"] == data
     assert reviewed["outputs"] == sorted(data)
@@ -105,7 +124,7 @@ def test_no_comparisons_have_zero_tally(inputs):
     change = {"compared": []}
     inputs.update(change)
     data = execute(inputs)
-    assert value_at(data, "tally") == {"win": 0, "loss": 0, "tie": 0}
+    assert value_at(data, "tally") == []
     reviewed = inspect(inputs)
     assert reviewed["data"] == data
     assert reviewed["outputs"] == sorted(data)

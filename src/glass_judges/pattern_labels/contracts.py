@@ -14,12 +14,13 @@ from pydantic import (
 from typing_extensions import TypedDict
 
 
-POLICY = "按签审目录匹配纹样编码，精确吻合二分，同族一分，未知目录保留缺证。"
+POLICY = "按签审目录匹配纹样编码，精确吻合二分，同族一分，未知目录保留缺证；基准版本随页传递。"
 STAGE = "pattern_labels"
 
 
 class EligiblePairsValueItem(TypedDict):
     baseline: StrictStr
+    baseline_version: StrictStr
     blind: StrictBool
     candidate: StrictStr
     comparison: StrictStr
@@ -51,6 +52,8 @@ class PatternLabels(BaseModel):
             raise ValueError("纹样审阅页只允许进入一次实评")
         if not (all(row["blind"] for row in self.eligible_pairs)):
             raise ValueError("进入纹样打分的对照页必须保持盲审")
+        if not (all(r["baseline_version"].strip() for r in self.eligible_pairs)):
+            raise ValueError("进入纹样打分的对照页须标明基准版本")
         return self
 
 

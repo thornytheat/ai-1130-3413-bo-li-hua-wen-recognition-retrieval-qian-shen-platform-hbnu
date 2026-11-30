@@ -8,9 +8,9 @@ def calculate(request: EraEvidence) -> dict:
     allowed_losses = request.allowed_losses
     grouped = defaultdict(list)
     for item in verdicts:
-        grouped[item["era"]].append(item)
+        grouped[(item["era"], item["baseline_version"])].append(item)
     eras = []
-    for name, rows in sorted(grouped.items()):
+    for (name, version), rows in sorted(grouped.items()):
         losses = sum(r["result"] == "loss" for r in rows)
         status = (
             "insufficient"
@@ -22,6 +22,7 @@ def calculate(request: EraEvidence) -> dict:
         eras.append(
             {
                 "era": name,
+                "baseline_version": version,
                 "reviewed": len(rows),
                 "losses": losses,
                 "status": status,
@@ -35,19 +36,23 @@ def make_era_evidence_receipt(request: EraEvidence, output: dict) -> dict:
     if not (sum(row["reviewed"] for row in output["eras"]) == len(request.verdicts)):
         raise ValueError("era_evidence 结果无法与业务输入对账")
     return {
-        "eras": len(output["eras"]),
-        "minimum_evidence_per_era": request.min_pair_count,
+        "era_baseline_slices": len(output["eras"]),
+        "minimum_evidence_per_slice": request.min_pair_count,
         "max_allowed_regressions": request.allowed_losses,
         "weak_archival_groups": [
-            r["era"] for r in output["eras"] if r["status"] == "insufficient"
+            r["era"] + ":" + r["baseline_version"]
+            for r in output["eras"]
+            if r["status"] == "insufficient"
         ],
         "darkroom_recheck_pages": [
             page for row in output["eras"] for page in row["misfits"]
         ],
         "regressions_by_manufacture_period": {
-            r["era"]: r["losses"] for r in output["eras"]
+            r["era"] + ":" + r["baseline_version"]: r["losses"] for r in output["eras"]
         },
-        "clear_craft_eras": [
-            r["era"] for r in output["eras"] if r["status"] == "clear"
+        "clear_craft_slices": [
+            r["era"] + ":" + r["baseline_version"]
+            for r in output["eras"]
+            if r["status"] == "clear"
         ],
     }

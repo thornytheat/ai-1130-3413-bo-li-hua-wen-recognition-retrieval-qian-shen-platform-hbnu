@@ -43,9 +43,30 @@ def test_regular_case_yields_the_expected_business_decision(client):
     for field, expected in {
         "decision": "sign-inspection",
         "handoff.form_id": "GL-112",
-        "handoff.win_advantage": 2,
+        "handoff.win_advantage": {"v1": 2, "v2": 2},
     }.items():
         assert value_at(result["result"], field) == expected
+
+
+def test_batch_with_late_rerun_record_is_reviewed_once(client, case):
+    case["blind"].append(dict(case["blind"][0]))
+    response = client.post("/api/run", json=case)
+    assert response.status_code == 200
+    result = response.json()["result"]
+    assert result["decision"] == "sign-inspection"
+    assert result["handoff"]["win_advantage"] == {"v1": 2, "v2": 2}
+    assert result["handoff"]["reruns"] == [{"comparison": "P1", "reason": "rerun"}]
+
+
+def test_version_slice_shortfall_cannot_borrow_pages(client, case):
+    case["min_pair_count"] = 2
+    response = client.post("/api/run", json=case)
+    assert response.status_code == 200
+    result = response.json()["result"]
+    # 1930 年代共三页，但 v2 基准只有一页，不得拿 v1 凑门槛
+    assert result["decision"] == "return-inspection"
+    assert result["reason"] == "1930:v2:insufficient"
+    assert result["handoff"]["win_advantage"] == {"v1": 2, "v2": 2}
 
 
 def test_exception_example_is_a_valid_document_with_a_distinct_decision(

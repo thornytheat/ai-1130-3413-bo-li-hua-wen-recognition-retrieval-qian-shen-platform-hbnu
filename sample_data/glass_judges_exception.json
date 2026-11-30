@@ -4,6 +4,7 @@
     {
       "comparison": "P1",
       "era": "1930",
+      "baseline_version": "v1",
       "reference": "SG-A",
       "candidate": "SG-A",
       "baseline": "SG-B",
@@ -12,6 +13,7 @@
     {
       "comparison": "P2",
       "era": "1960",
+      "baseline_version": "v2",
       "reference": "SG-C",
       "candidate": "SG-C",
       "baseline": "SG-C",
@@ -20,8 +22,27 @@
     {
       "comparison": "P3",
       "era": "1930",
+      "baseline_version": "v1",
       "reference": "SG-A",
       "candidate": "SG-X",
+      "baseline": "SG-B",
+      "blind": true
+    },
+    {
+      "comparison": "P4",
+      "era": "1960",
+      "baseline_version": "v2",
+      "reference": "SG-C",
+      "candidate": "SG-C",
+      "baseline": "SG-A",
+      "blind": true
+    },
+    {
+      "comparison": "P5",
+      "era": "1930",
+      "baseline_version": "v2",
+      "reference": "SG-A",
+      "candidate": "SG-A",
       "baseline": "SG-B",
       "blind": true
     }
