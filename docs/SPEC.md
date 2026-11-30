@@ -1,0 +1,49 @@
+# 玻璃花纹识别检索签审台 · 业务规格
+
+核验盲审来源，按厂年代统计成对优劣与旧料错配，输出可打印的签审单。
+
+建筑装饰旧件质检员使用 `result.decision` 处理压花玻璃纹样检索盲审页。最终交付为含误配证据的纹样检索交接签审页。
+
+有效请求的业务拒绝在结果体保留原因与交接动作。格式错误返回 422。输入时间使用样例所列业务日序或相对分钟，窗口结束点采用各阶段声明的比较方式。运行凭证按规范化 UTF-8 JSON 计算摘要，可用 `verify` 核对。
+
+## 决策阶段
+
+### blind_pairs
+
+仅将证据完整、来源遮蔽的双自测记录纳入盲审。
+
+输入字段 `blind`。
+  
+对账字段 `eligible_pairs.0.comparison`、`unblinded`。
+
+### pattern_labels
+
+按签审目录匹配纹样编码，精确吻合二分，同族一分，未知目录保留缺证。
+
+输入字段 `eligible_pairs`、`patterns`。
+  
+对账字段 `compared.0.candidate_credit`、`compared.1.candidate_credit`、`missing_labels`。
+
+### pair_verdict
+
+逐页生成成对裁决及候选误配说明，平局保留但不计胜或负。
+
+输入字段 `compared`。
+  
+对账字段 `tally.win`、`tally.tie`、`verdicts.1.misidentified`。
+
+### era_evidence
+
+以年代分区核对证据数和退化页数，独立保留全部候选误配页。
+
+输入字段 `verdicts`、`min_pair_count`、`allowed_losses`。
+  
+对账字段 `eras.0.misfits`、`eras.1.status`。
+
+### inspection_form
+
+核验年代签审、盲测证据和净胜场门槛，按原因签发或退回候选版本。
+
+输入字段 `eras`、`missing_labels`、`unblinded`、`tally`、`min_win_advantage`、`batch`。
+  
+对账字段 `decision`、`handoff.form_id`、`handoff.win_advantage`。

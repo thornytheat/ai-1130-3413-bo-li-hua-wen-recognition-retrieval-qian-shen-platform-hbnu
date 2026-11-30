@@ -1,0 +1,50 @@
+{
+  "batch": "GL-112",
+  "blind": [
+    {
+      "comparison": "P1",
+      "era": "1930",
+      "reference": "SG-A",
+      "candidate": "SG-A",
+      "baseline": "SG-B",
+      "blind": true
+    },
+    {
+      "comparison": "P2",
+      "era": "1960",
+      "reference": "SG-C",
+      "candidate": "SG-C",
+      "baseline": "SG-C",
+      "blind": true
+    },
+    {
+      "comparison": "P3",
+      "era": "1930",
+      "reference": "SG-A",
+      "candidate": "SG-X",
+      "baseline": "SG-B",
+      "blind": true
+    }
+  ],
+  "patterns": [
+    {
+      "code": "SG-A",
+      "family": "reed"
+    },
+    {
+      "code": "SG-B",
+      "family": "ripple"
+    },
+    {
+      "code": "SG-C",
+      "family": "wired"
+    },
+    {
+      "code": "SG-X",
+      "family": "reed"
+    }
+  ],
+  "min_pair_count": 1,
+  "allowed_losses": 0,
+  "min_win_advantage": 1
+}
